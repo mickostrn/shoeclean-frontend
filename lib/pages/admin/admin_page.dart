@@ -64,7 +64,6 @@ class _AdminPageState extends State<AdminPage> {
   }
 
   Future<void> _changeRole(Map user) async {
-    // hanya kasir atau washer yang boleh dipilih. akun admin lain belum punya pilihan awal
     const allowed = ['kasir', 'washer'];
     final current = user['role'].toString();
     String? selected = allowed.contains(current) ? current : null;
@@ -73,17 +72,14 @@ class _AdminPageState extends State<AdminPage> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setLocal) => AlertDialog(
-          title: Text('Ubah role ${user['username']}'),
+          title: Text('Change role of ${user['username']}'),
           content: DropdownButtonFormField<String>(
             initialValue: selected,
-            hint: const Text('Pilih role baru'),
+            hint: const Text('Select a new role'),
             decoration: const InputDecoration(labelText: 'Role'),
             items: const [
-              DropdownMenuItem(value: 'kasir', child: Text('Kasir (Cashier)')),
-              DropdownMenuItem(
-                value: 'washer',
-                child: Text('Pencuci (Washer)'),
-              ),
+              DropdownMenuItem(value: 'kasir', child: Text('Kasir')),
+              DropdownMenuItem(value: 'washer', child: Text('Washer')),
             ],
             onChanged: (value) {
               if (value != null) setLocal(() => selected = value);
@@ -92,30 +88,27 @@ class _AdminPageState extends State<AdminPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Batal'),
+              child: const Text('Cancel'),
             ),
             TextButton(
               onPressed: selected == null
                   ? null
                   : () => Navigator.pop(context, true),
               style: TextButton.styleFrom(foregroundColor: _red),
-              child: const Text('Simpan'),
+              child: const Text('Save'),
             ),
           ],
         ),
       ),
     );
 
-    // salin ke variabel final supaya tipenya aman (tidak null) di bawah
     final newRole = selected;
     if (confirmed != true || newRole == null || newRole == user['role']) return;
 
     try {
-      await ApiService.put('/users/${user['id_user']}/role', {
-        'role': newRole,
-      });
+      await ApiService.put('/users/${user['id_user']}/role', {'role': newRole});
       if (!mounted) return;
-      _snack('Role ${user['username']} diubah ke ${_roleLabel(newRole)}');
+      _snack('Role of ${user['username']} changed to ${_roleLabel(newRole)}');
       fetchUsers();
     } catch (e) {
       if (!mounted) return;
@@ -127,19 +120,19 @@ class _AdminPageState extends State<AdminPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus akun'),
+        title: const Text('Delete account'),
         content: Text(
-          'Hapus akun "${user['username']}"? Riwayat pesanan yang pernah ia tangani tetap tersimpan.',
+          'Delete account "${user['username']}"? Order history handled by this account is kept.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: _red),
-            child: const Text('Hapus'),
+            child: const Text('Delete'),
           ),
         ],
       ),
@@ -149,7 +142,7 @@ class _AdminPageState extends State<AdminPage> {
     try {
       await ApiService.delete('/users/${user['id_user']}');
       if (!mounted) return;
-      _snack('Akun ${user['username']} dihapus');
+      _snack('Account ${user['username']} deleted');
       fetchUsers();
     } catch (e) {
       if (!mounted) return;
@@ -192,7 +185,7 @@ class _AdminPageState extends State<AdminPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isMe ? '$username (Anda)' : username,
+                  isMe ? '$username (You)' : username,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     color: Colors.black87,
@@ -227,7 +220,6 @@ class _AdminPageState extends State<AdminPage> {
               ],
             ),
           ),
-          // akun sendiri tidak bisa diubah / dihapus
           if (!isMe)
             PopupMenuButton<String>(
               onSelected: (value) {
@@ -235,8 +227,8 @@ class _AdminPageState extends State<AdminPage> {
                 if (value == 'delete') _deleteUser(user);
               },
               itemBuilder: (context) => const [
-                PopupMenuItem(value: 'role', child: Text('Ubah role')),
-                PopupMenuItem(value: 'delete', child: Text('Hapus akun')),
+                PopupMenuItem(value: 'role', child: Text('Change role')),
+                PopupMenuItem(value: 'delete', child: Text('Delete account')),
               ],
             ),
         ],
@@ -250,7 +242,7 @@ class _AdminPageState extends State<AdminPage> {
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: const Text(
-          'Manajemen Pegawai',
+          'Staff Management',
           style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -273,13 +265,13 @@ class _AdminPageState extends State<AdminPage> {
               onPressed: _openRegister,
               icon: const Icon(Icons.person_add),
               label: const Text(
-                'Daftarkan Akun Pegawai Baru',
+                'Register New Staff Account',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
             const SizedBox(height: 20),
             Text(
-              'Daftar Pegawai (${users.length})',
+              'Staff List (${users.length})',
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
@@ -297,7 +289,7 @@ class _AdminPageState extends State<AdminPage> {
                 padding: EdgeInsets.all(32),
                 child: Center(
                   child: Text(
-                    'Belum ada pegawai.',
+                    'No staff yet.',
                     style: TextStyle(color: Colors.grey),
                   ),
                 ),

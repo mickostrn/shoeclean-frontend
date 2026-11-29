@@ -7,11 +7,8 @@ import 'package:shoeclean/widgets/status_badge.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-// urutan status pengerjaan
 const orderFlow = ['diterima', 'dicuci', 'dikeringkan', 'dicek', 'selesai'];
 
-// siapa yang boleh memajukan pesanan ke status tertentu.
-// 'selesai' = pengecekan akhir + foto sesudah, hanya admin (supaya tidak bisa dilewati washer)
 const stepRoles = {
   'dicuci': ['washer', 'admin'],
   'dikeringkan': ['washer', 'admin'],
@@ -19,7 +16,6 @@ const stepRoles = {
   'selesai': ['admin'],
 };
 
-// Isi bottom sheet detail pesanan. Ditutup dengan pesan sukses (String) kalau ada perubahan.
 class OrderDetailSheet extends StatefulWidget {
   final Map order;
   final String? role;
@@ -40,14 +36,12 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
   String? error;
   XFile? afterPhoto;
 
-  // pembayaran midtrans: true setelah halaman pembayaran dibuka di browser
   bool waitingPayment = false;
   bool checkingPayment = false;
   String? info;
 
   Map get order => widget.order;
 
-  // kasir/admin: pembayaran
   bool get canPay => widget.role == 'admin' || widget.role == 'kasir';
 
   String get status => (order['order_status'] ?? 'diterima').toString();
@@ -59,13 +53,11 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
     return (i >= 0 && i < orderFlow.length - 1) ? orderFlow[i + 1] : null;
   }
 
-  // role saat ini boleh memajukan ke status berikutnya?
   bool get canAdvance {
     final next = nextStatus;
     return next != null && (stepRoles[next]?.contains(widget.role) ?? false);
   }
 
-  // foto sesudah hanya diunggah saat pengecekan akhir (dicek -> selesai)
   bool get needsPhoto => nextStatus == 'selesai';
 
   @override
@@ -81,15 +73,29 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
     super.dispose();
   }
 
-  // pengguna kembali dari browser -> cek status pembayaran ke server
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && waitingPayment) {
-      _checkPayment();
+      _checkPayment(attempts: 5);
     }
   }
 
-  // snackbar akan tertutup sheet, jadi error ditampilkan di dalam sheet
+  bool _isPaidResponse(dynamic res) {
+    final data = res is Map ? (res['data'] ?? res) : null;
+    if (data is! Map) return false;
+    final paymentStatus = (data['payment_status'] ?? '')
+        .toString()
+        .toLowerCase();
+    final transaction =
+        (data['transaction_status'] ?? data['midtrans_status'] ?? '')
+            .toString()
+            .toLowerCase();
+    return paymentStatus == 'paid' ||
+        paymentStatus == 'lunas' ||
+        transaction == 'settlement' ||
+        transaction == 'success';
+  }
+
   void _showError(String message) {
     setState(() => error = message);
   }
@@ -112,7 +118,9 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
     if (next == null) return;
 
     if (next == 'selesai' && !hasAfter && afterPhoto == null) {
-      _showError('Foto sesudah wajib diunggah sebelum pesanan diselesaikan');
+      _showError(
+        'The after-wash photo is required before the order can be completed',
+      );
       return;
     }
 
@@ -128,7 +136,7 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
         filePath: afterPhoto?.path,
       );
       if (!mounted) return;
-      Navigator.pop(context, 'Status diubah ke ${statusLabel(next)}');
+      Navigator.pop(context, 'Status changed to ${statusLabel(next)}');
     } catch (e) {
       if (!mounted) return;
       _showError(e.toString().replaceFirst('Exception: ', ''));
@@ -141,19 +149,19 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Tandai lunas'),
+        title: const Text('Mark as Paid'),
         content: Text(
-          'Terima pembayaran ${formatRupiah(order['total_amount'])} untuk pesanan ini?',
+          'Accept payment of ${formatRupiah(order['total_amount'])} for this order?',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: _red),
-            child: const Text('Ya, lunas'),
+            child: const Text('Yes, Paid'),
           ),
         ],
       ),
@@ -169,7 +177,7 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
         'payment_status': 'paid',
       });
       if (!mounted) return;
-      Navigator.pop(context, 'Pembayaran dicatat lunas');
+      Navigator.pop(context, 'Payment recorded as paid');
     } catch (e) {
       if (!mounted) return;
       _showError(e.toString().replaceFirst('Exception: ', ''));
@@ -178,7 +186,6 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
     }
   }
 
-  // membuat transaksi midtrans lalu membuka halaman pembayarannya di browser
   Future<void> _payWithMidtrans() async {
     setState(() {
       busy = true;
@@ -189,8 +196,13 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
       final res = await ApiService.post('/orders/${order['id_order']}/pay', {});
       final url = res['data']?['redirect_url']?.toString();
       if (url == null || url.isEmpty) {
-        throw Exception('Tautan pembayaran tidak diterima dari server');
+        throw Exception('Payment link was not received from the server');
       }
+
+      setState(() {
+        waitingPayment = true;
+        info = 'Complete the payment in your browser, then return to the app. The status is checked automatically.';
+      });
 
       final opened = await launchUrl(
         Uri.parse(url),
@@ -198,39 +210,42 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
       );
       if (!mounted) return;
       if (!opened) {
-        _showError('Tidak dapat membuka halaman pembayaran');
-        return;
+        setState(() => waitingPayment = false);
+        _showError('Unable to open the payment page');
       }
-      setState(() {
-        waitingPayment = true;
-        info =
-            'Selesaikan pembayaran di browser, lalu kembali ke aplikasi. Status akan diperiksa otomatis.';
-      });
     } catch (e) {
       if (!mounted) return;
+      setState(() => waitingPayment = false);
       _showError(e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
-  // status diambil dari server (yang bertanya langsung ke midtrans), bukan dari browser
-  Future<void> _checkPayment() async {
+  Future<void> _checkPayment({int attempts = 1}) async {
     if (checkingPayment) return;
     setState(() {
       checkingPayment = true;
       error = null;
+      info = 'Checking payment status...';
     });
     try {
-      final res = await ApiService.get('/orders/${order['id_order']}/payment');
-      if (!mounted) return;
-      if (res['data']?['payment_status'] == 'paid') {
-        Navigator.pop(context, 'Pembayaran berhasil, pesanan lunas');
-        return;
+      for (var i = 0; i < attempts; i++) {
+        final res = await ApiService.get(
+          '/orders/${order['id_order']}/payment',
+        );
+        if (!mounted) return;
+        if (_isPaidResponse(res)) {
+          Navigator.pop(context, 'Payment successful, the order is now paid');
+          return;
+        }
+        if (i < attempts - 1) {
+          await Future.delayed(const Duration(seconds: 2));
+          if (!mounted) return;
+        }
       }
       setState(() {
-        info =
-            'Pembayaran belum terkonfirmasi. Jika sudah membayar, tunggu beberapa detik lalu periksa lagi.';
+        info = 'Payment is not confirmed yet. If you have already paid, wait a few seconds and check again.';
       });
     } catch (e) {
       if (!mounted) return;
@@ -241,9 +256,9 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
   }
 
   String _buttonLabel(String next) {
-    if (next == 'dicek') return 'Kirim ke Pengecekan';
-    if (next == 'selesai') return 'Selesaikan Pesanan';
-    return 'Lanjut ke: ${statusLabel(next)}';
+    if (next == 'dicek') return 'Send to Inspection';
+    if (next == 'selesai') return 'Complete Order';
+    return 'Continue to: ${statusLabel(next)}';
   }
 
   String _text(dynamic value) {
@@ -258,7 +273,7 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
       color: Colors.grey.shade100,
       alignment: Alignment.center,
       child: Text(
-        url == null ? 'Belum ada' : 'Gagal dimuat',
+        url == null ? 'None yet' : 'Failed to load',
         style: const TextStyle(color: Colors.grey),
       ),
     );
@@ -343,9 +358,9 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
         Text(
           paid
               ? (order['payment_method'] != null
-                    ? 'Lunas via ${order['payment_method']}'
-                    : 'Lunas')
-              : 'Belum dibayar',
+                    ? 'Paid via ${order['payment_method']}'
+                    : 'Paid')
+              : 'Unpaid',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: paid ? Colors.green : Colors.red,
@@ -354,24 +369,24 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
         const Divider(height: 28),
         DetailRow(
           icon: Icons.person_outline,
-          label: 'Pelanggan',
+          label: 'Customer',
           value: _text(order['customer_name']),
         ),
         DetailRow(
           icon: Icons.phone_outlined,
-          label: 'No. Telepon',
+          label: 'Phone',
           value: _text(order['customer_phone']),
         ),
         DetailRow(
           icon: Icons.local_laundry_service_outlined,
-          label: 'Layanan',
+          label: 'Service',
           value: _text(order['service_name']),
         ),
-        DetailRow(icon: Icons.hiking, label: 'Sepatu', value: _text(shoe)),
+        DetailRow(icon: Icons.hiking, label: 'Shoes', value: _text(shoe)),
         DetailRow(
           icon: Icons.schedule,
-          label: 'Estimasi pengerjaan',
-          value: days != null ? '$days hari' : '-',
+          label: 'Estimated time',
+          value: days != null ? '$days days' : '-',
         ),
         DetailRow(
           icon: Icons.payments_outlined,
@@ -385,32 +400,31 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
         ),
         DetailRow(
           icon: Icons.event_outlined,
-          label: 'Tanggal masuk',
+          label: 'Date received',
           value: formatTanggal(order['created_at']),
         ),
         if (notes.isNotEmpty)
-          DetailRow(icon: Icons.notes_outlined, label: 'Catatan', value: notes),
+          DetailRow(icon: Icons.notes_outlined, label: 'Notes', value: notes),
         if (hasPhoto) ...[
           const SizedBox(height: 12),
           Row(
             children: [
-              _photo('Sebelum', order['before_image_url']),
+              _photo('Before', order['before_image_url']),
               const SizedBox(width: 12),
-              _photo('Sesudah', order['after_image_url']),
+              _photo('After', order['after_image_url']),
             ],
           ),
         ],
 
         if (error != null) ErrorBanner(error!),
 
-        // ---- aksi washer / admin: lanjutkan status pengerjaan ----
         if (canAdvance) ...[
-          _sectionTitle('Perbarui pengerjaan'),
+          _sectionTitle('Update Progress'),
           if (needsPhoto) ...[
             PhotoPicker(
               label: hasAfter
-                  ? 'Foto sesudah dicuci (opsional, sudah ada)'
-                  : 'Foto sesudah dicuci (wajib)',
+                  ? 'After-wash photo (optional, already uploaded)'
+                  : 'After-wash photo (required)',
               file: afterPhoto,
               onChanged: (file) => setState(() => afterPhoto = file),
             ),
@@ -420,7 +434,10 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
             style: ElevatedButton.styleFrom(
               backgroundColor: _red,
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6.5),
+              padding: const EdgeInsets.symmetric(
+                vertical: 10,
+                horizontal: 6.5,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -435,23 +452,24 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
           ),
         ],
 
-        // ---- menunggu pengecekan akhir oleh admin ----
         if (!canAdvance && next == 'selesai') ...[
-          _sectionTitle('Pengecekan akhir'),
+          _sectionTitle('Final Inspection'),
           const Text(
-            'Menunggu pengecekan akhir oleh admin sebelum pesanan diselesaikan.',
+            'Waiting for the final inspection by an admin before the order can be completed.',
             style: TextStyle(color: Colors.grey),
           ),
         ],
 
-        // ---- aksi kasir / admin: pembayaran ----
         if (canPay && !paid) ...[
-          _sectionTitle('Pembayaran'),
+          _sectionTitle('Payment'),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: _red,
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6.5),
+              padding: const EdgeInsets.symmetric(
+                vertical: 10,
+                horizontal: 6.5,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -459,7 +477,7 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
             onPressed: busy || checkingPayment ? null : _payWithMidtrans,
             icon: busy ? _spinner() : const Icon(Icons.qr_code_2),
             label: Text(
-              waitingPayment ? 'Buka Lagi Halaman Pembayaran' : 'Bayar via Midtrans',
+              waitingPayment ? 'Reopen Payment Page' : 'Pay with Midtrans',
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
@@ -472,7 +490,7 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
               onPressed: checkingPayment ? null : _checkPayment,
               style: TextButton.styleFrom(foregroundColor: _red),
               child: Text(
-                checkingPayment ? 'Memeriksa...' : 'Periksa status pembayaran',
+                checkingPayment ? 'Checking...' : 'Check payment status',
               ),
             ),
           const SizedBox(height: 12),
@@ -480,7 +498,10 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
             style: OutlinedButton.styleFrom(
               foregroundColor: _red,
               side: const BorderSide(color: _red),
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6.5),
+              padding: const EdgeInsets.symmetric(
+                vertical: 10,
+                horizontal: 6.5,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -488,14 +509,13 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
             onPressed: busy || checkingPayment ? null : _markPaid,
             icon: const Icon(Icons.payments_outlined),
             label: const Text(
-              'Tandai Lunas',
+              'Mark as Paid',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
         ],
 
-        // ---- riwayat status ----
-        _sectionTitle('Riwayat status'),
+        _sectionTitle('Status History'),
         if (loadingLogs)
           const Center(
             child: Padding(
@@ -504,7 +524,7 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
             ),
           )
         else if (logs.isEmpty)
-          const Text('Belum ada riwayat.', style: TextStyle(color: Colors.grey))
+          const Text('No history yet.', style: TextStyle(color: Colors.grey))
         else
           ...logs.map((log) {
             final logStatus = (log['status'] ?? '').toString();
@@ -531,7 +551,7 @@ class _OrderDetailSheetState extends State<OrderDetailSheet>
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          'oleh ${_text(log['changed_by_name'])} • ${formatTanggal(log['created_at'])}',
+                          'by ${_text(log['changed_by_name'])} • ${formatTanggal(log['created_at'])}',
                           style: const TextStyle(
                             color: Colors.grey,
                             fontSize: 12,

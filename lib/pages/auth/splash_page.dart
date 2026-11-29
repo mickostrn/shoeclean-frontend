@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:iconify_flutter/iconify_flutter.dart';
+import 'package:iconify_flutter/icons/mdi.dart';
 import 'package:shoeclean/pages/auth/welcome_page.dart';
 import 'package:shoeclean/pages/dashboard/main_page.dart';
 import 'package:shoeclean/services/api.dart';
@@ -84,10 +86,12 @@ class _SplashPageState extends State<SplashPage>
                           ),
                         ],
                       ),
-                      child: const Icon(
-                        Icons.cleaning_services,
-                        size: 56,
-                        color: Colors.white,
+                      child: Center(
+                        child: Iconify(
+                          Mdi.shoe_sneaker,
+                          size: 64,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 28),
@@ -102,7 +106,7 @@ class _SplashPageState extends State<SplashPage>
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Kasir & Manajemen Cuci Sepatu',
+                      'Shoe Cleaning Cashier & Management',
                       style: TextStyle(color: Colors.grey, fontSize: 14),
                     ),
                   ],

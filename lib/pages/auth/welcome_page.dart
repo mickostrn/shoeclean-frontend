@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:iconify_flutter/iconify_flutter.dart';
+import 'package:iconify_flutter/icons/mdi.dart';
 import 'package:shoeclean/pages/auth/login_page.dart';
 import 'package:shoeclean/pages/track/track_page.dart';
 
@@ -15,10 +17,12 @@ class WelcomePage extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(
-              Icons.cleaning_services,
-              size: 100,
-              color: Color(0xFF8B0000),
+            Center(
+              child: Iconify(
+                Mdi.shoe_sneaker,
+                size: 110,
+                color: const Color(0xFF8B0000),
+              ),
             ),
             const SizedBox(height: 24),
             const Text(
@@ -32,7 +36,7 @@ class WelcomePage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             const Text(
-              'Sistem Manajemen & Kasir Cuci Sepatu Profesional',
+              'Professional Shoe Cleaning Management & Cashier System',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey),
             ),
@@ -53,7 +57,7 @@ class WelcomePage extends StatelessWidget {
                 );
               },
               child: const Text(
-                'Mulai',
+                'Get Started',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
@@ -74,7 +78,7 @@ class WelcomePage extends StatelessWidget {
                 );
               },
               child: const Text(
-                'Lacak Pesanan',
+                'Track Order',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),

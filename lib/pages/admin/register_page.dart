@@ -31,7 +31,7 @@ class _RegisterPageState extends State<RegisterPage> {
         passwordController.text.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Semua kolom harus diisi')));
+      ).showSnackBar(const SnackBar(content: Text('All fields are required')));
       return;
     }
 
@@ -47,7 +47,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Akun pegawai berhasil didaftarkan!')),
+        const SnackBar(content: Text('Staff account registered successfully!')),
       );
       Navigator.pop(context);
     } catch (e) {
@@ -68,7 +68,7 @@ class _RegisterPageState extends State<RegisterPage> {
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: const Text(
-          'Daftar Pegawai Baru',
+          'Register New Staff',
           style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -82,7 +82,7 @@ class _RegisterPageState extends State<RegisterPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'Tambah Akun Staff',
+                'Add Staff Account',
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w900,
@@ -91,19 +91,19 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Pendaftaran ini memerlukan hak akses Admin yang sedang aktif.',
+                'Registration requires an active Admin session.',
                 style: TextStyle(color: Colors.grey),
               ),
               const SizedBox(height: 24),
               TextField(
                 controller: nameController,
-                decoration: const InputDecoration(labelText: 'Nama Lengkap'),
+                decoration: const InputDecoration(labelText: 'Full Name'),
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: emailController,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Email Pegawai'),
+                decoration: const InputDecoration(labelText: 'Staff Email'),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -121,7 +121,7 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
               const SizedBox(height: 16),
               const Text(
-                'Pilih Role / Hak Akses',
+                'Select Role / Access',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: Colors.black87,
@@ -139,14 +139,8 @@ class _RegisterPageState extends State<RegisterPage> {
                   ),
                 ),
                 items: const [
-                  DropdownMenuItem(
-                    value: 'kasir',
-                    child: Text('Kasir (Cashier)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'washer',
-                    child: Text('Pencuci (Washer)'),
-                  ),
+                  DropdownMenuItem(value: 'kasir', child: Text('Kasir')),
+                  DropdownMenuItem(value: 'washer', child: Text('Washer')),
                 ],
                 onChanged: (value) {
                   if (value != null) {
@@ -156,7 +150,7 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Akun Admin tidak bisa dibuat dari aplikasi. Akun Admin hanya dibuat langsung di database.',
+                'Admin accounts cannot be created from the app. Admin accounts are created directly in the database.',
                 style: TextStyle(color: Colors.grey, fontSize: 12),
               ),
               const SizedBox(height: 32),
@@ -180,7 +174,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         ),
                       )
                     : const Text(
-                        'Daftarkan Akun',
+                        'Register Account',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,

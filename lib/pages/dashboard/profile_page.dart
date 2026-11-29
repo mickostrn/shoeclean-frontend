@@ -47,7 +47,7 @@ class _ProfilePageState extends State<ProfilePage> {
       case 'admin':
         return 'Admin';
       case 'washer':
-        return 'Washer (Pencuci)';
+        return 'Washer';
       default:
         return 'Kasir';
     }
@@ -68,17 +68,17 @@ class _ProfilePageState extends State<ProfilePage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Logout'),
-        content: const Text('Apakah kamu yakin ingin logout?'),
+        title: const Text('Log Out'),
+        content: const Text('Are you sure you want to log out?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: _red),
-            child: const Text('Logout'),
+            child: const Text('Log Out'),
           ),
         ],
       ),
@@ -98,7 +98,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _header(Map data) {
-    final username = (data['username'] ?? data['name'] ?? 'Pegawai').toString();
+    final username = (data['username'] ?? data['name'] ?? 'Staff').toString();
     final avatar = (data['avatar'] ?? '').toString();
     final role = (data['role'] ?? 'kasir').toString();
 
@@ -175,12 +175,12 @@ class _ProfilePageState extends State<ProfilePage> {
         children: [
           DetailRow(
             icon: Icons.verified_user_outlined,
-            label: 'Hak akses',
+            label: 'Access',
             value: _roleInfo(role),
           ),
           DetailRow(
             icon: Icons.event_outlined,
-            label: 'Bergabung sejak',
+            label: 'Joined',
             value: formatTanggal(data['created_at']),
           ),
         ],
@@ -194,7 +194,7 @@ class _ProfilePageState extends State<ProfilePage> {
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: const Text(
-          'Profil',
+          'Profile',
           style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -203,7 +203,7 @@ class _ProfilePageState extends State<ProfilePage> {
       body: user != null
           ? ListView(
               padding: const EdgeInsets.all(20),
-              children: [
+                            children: [
                 _header(user!),
                 const SizedBox(height: 16),
                 _infoCard(user!),
@@ -243,9 +243,14 @@ class _ProfilePageState extends State<ProfilePage> {
                     const SizedBox(height: 16),
                     OutlinedButton(
                       onPressed: _reload,
-                      child: const Text('Coba lagi'),
+                      child: const Text('Try again'),
                     ),
-                    TextButton(onPressed: _logout, child: const Text('Logout')),
+                    const SizedBox(height: 32),
+                    TextButton(
+                      style: TextButton.styleFrom(foregroundColor: Colors.grey),
+                      onPressed: _logout,
+                      child: const Text('Log Out'),
+                    ),
                   ],
                 ),
               ),

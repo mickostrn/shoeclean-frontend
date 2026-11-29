@@ -54,14 +54,14 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
         shoeBrandController.text.trim().isEmpty ||
         selectedServiceId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Mohon lengkapi data pesanan')),
+        const SnackBar(content: Text('Please complete the order details')),
       );
       return;
     }
 
     if (beforePhoto == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Foto sebelum dicuci wajib diunggah')),
+        const SnackBar(content: Text('The before-wash photo is required')),
       );
       return;
     }
@@ -83,9 +83,9 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Pesanan berhasil dibuat!')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Order created successfully!')),
+      );
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
@@ -113,7 +113,7 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: const Text(
-          'Buat Pesanan Baru',
+          'Create New Order',
           style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -132,7 +132,7 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                   TextField(
                     controller: customerNameController,
                     decoration: const InputDecoration(
-                      labelText: 'Nama Pelanggan',
+                      labelText: 'Customer Name',
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -140,7 +140,7 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                     controller: customerPhoneController,
                     keyboardType: TextInputType.phone,
                     decoration: const InputDecoration(
-                      labelText: 'No. Telepon / WhatsApp',
+                      labelText: 'Phone / WhatsApp Number',
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -148,19 +148,19 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                     controller: shoeBrandController,
                     decoration: const InputDecoration(
                       labelText:
-                          'Merek & Tipe Sepatu (Contoh: Nike Air Force 1)',
+                          'Shoe Brand & Type (Example: Nike Air Force 1)',
                     ),
                   ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: shoeColorController,
                     decoration: const InputDecoration(
-                      labelText: 'Warna Sepatu (Opsional)',
+                      labelText: 'Shoe Color (Optional)',
                     ),
                   ),
                   const SizedBox(height: 16),
                   const Text(
-                    'Pilih Layanan Cuci',
+                    'Select Cleaning Service',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       color: Colors.black87,
@@ -196,12 +196,12 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                     maxLines: 3,
                     decoration: const InputDecoration(
                       labelText:
-                          'Catatan Khusus (Opsional, misal: Noda luntur)',
+                          'Special Notes (Optional, e.g. color bleeding)',
                     ),
                   ),
                   const SizedBox(height: 16),
                   PhotoPicker(
-                    label: 'Foto Sebelum Dicuci (Wajib)',
+                    label: 'Before-Wash Photo (Required)',
                     file: beforePhoto,
                     onChanged: (file) => setState(() => beforePhoto = file),
                   ),
@@ -226,7 +226,7 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                             ),
                           )
                         : const Text(
-                            'Simpan & Buat Pesanan',
+                            'Save & Create Order',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,

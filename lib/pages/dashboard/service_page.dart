@@ -64,17 +64,17 @@ class _ServicePageState extends State<ServicePage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus layanan'),
-        content: Text('Hapus "${service['service_name']}"?'),
+        title: const Text('Delete service'),
+        content: Text('Delete "${service['service_name']}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: _red),
-            child: const Text('Hapus'),
+            child: const Text('Delete'),
           ),
         ],
       ),
@@ -84,7 +84,7 @@ class _ServicePageState extends State<ServicePage> {
     try {
       await ApiService.delete('/services/${service['id_service']}');
       if (!mounted) return;
-      _snack('Layanan berhasil dihapus');
+      _snack('Service deleted successfully');
       fetchServices();
     } catch (e) {
       if (!mounted) return;
@@ -119,13 +119,13 @@ class _ServicePageState extends State<ServicePage> {
         const Divider(height: 28),
         DetailRow(
           icon: Icons.schedule,
-          label: 'Estimasi pengerjaan',
-          value: days != null ? '$days hari' : '-',
+          label: 'Estimated time',
+          value: days != null ? '$days days' : '-',
         ),
         DetailRow(
           icon: Icons.description_outlined,
-          label: 'Deskripsi',
-          value: description.isEmpty ? 'Tidak ada deskripsi' : description,
+          label: 'Description',
+          value: description.isEmpty ? 'No description' : description,
         ),
         if (isAdmin) ...[
           const SizedBox(height: 16),
@@ -158,7 +158,7 @@ class _ServicePageState extends State<ServicePage> {
                     _delete(service);
                   },
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Hapus'),
+                  label: const Text('Delete'),
                 ),
               ),
             ],
@@ -174,7 +174,7 @@ class _ServicePageState extends State<ServicePage> {
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: const Text(
-          'Daftar Layanan Shoeclean',
+          'Shoeclean Services',
           style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -186,7 +186,7 @@ class _ServicePageState extends State<ServicePage> {
               foregroundColor: Colors.white,
               onPressed: () => _openForm(),
               icon: const Icon(Icons.add),
-              label: const Text('Tambah Layanan'),
+              label: const Text('Add Service'),
             )
           : null,
       body: loading
@@ -194,7 +194,7 @@ class _ServicePageState extends State<ServicePage> {
           : services.isEmpty
           ? const Center(
               child: Text(
-                'Belum ada layanan tersedia.',
+                'No services available yet.',
                 style: TextStyle(color: Colors.grey),
               ),
             )
@@ -237,7 +237,7 @@ class _ServicePageState extends State<ServicePage> {
                                     const SizedBox(height: 4),
                                     Text(
                                       service['description'] ??
-                                          'Tidak ada deskripsi',
+                                          'No description',
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
@@ -322,15 +322,15 @@ class _ServiceFormState extends State<_ServiceForm> {
     final days = int.tryParse(daysController.text.trim());
 
     if (name.length < 3) {
-      _showError('Nama layanan minimal 3 karakter');
+      _showError('Service name must be at least 3 characters');
       return;
     }
     if (price == null || price <= 0) {
-      _showError('Harga harus berupa angka lebih dari 0');
+      _showError('Price must be a number greater than 0');
       return;
     }
     if (days == null || days <= 0) {
-      _showError('Estimasi hari harus berupa angka lebih dari 0');
+      _showError('Estimated days must be a number greater than 0');
       return;
     }
 
@@ -357,7 +357,7 @@ class _ServiceFormState extends State<_ServiceForm> {
       if (!mounted) return;
       Navigator.pop(
         context,
-        isEdit ? 'Layanan berhasil diperbarui' : 'Layanan berhasil ditambahkan',
+        isEdit ? 'Service updated successfully' : 'Service added successfully',
       );
     } catch (e) {
       if (!mounted) return;
@@ -373,7 +373,7 @@ class _ServiceFormState extends State<_ServiceForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          isEdit ? 'Edit Layanan' : 'Tambah Layanan',
+          isEdit ? 'Edit Service' : 'Add Service',
           style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w900,
@@ -383,20 +383,22 @@ class _ServiceFormState extends State<_ServiceForm> {
         const SizedBox(height: 16),
         TextField(
           controller: nameController,
-          decoration: const InputDecoration(labelText: 'Nama Layanan'),
+          decoration: const InputDecoration(labelText: 'Service Name'),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: descController,
           maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Deskripsi (Opsional)'),
+          decoration: const InputDecoration(
+            labelText: 'Description (Optional)',
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: priceController,
           keyboardType: TextInputType.number,
           decoration: const InputDecoration(
-            labelText: 'Harga',
+            labelText: 'Price',
             prefixText: 'Rp ',
           ),
         ),
@@ -405,8 +407,8 @@ class _ServiceFormState extends State<_ServiceForm> {
           controller: daysController,
           keyboardType: TextInputType.number,
           decoration: const InputDecoration(
-            labelText: 'Estimasi Pengerjaan',
-            suffixText: 'hari',
+            labelText: 'Estimated Time',
+            suffixText: 'days',
           ),
         ),
         if (error != null) ErrorBanner(error!),
@@ -431,7 +433,7 @@ class _ServiceFormState extends State<_ServiceForm> {
                   ),
                 )
               : const Text(
-                  'Simpan',
+                  'Save',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
         ),

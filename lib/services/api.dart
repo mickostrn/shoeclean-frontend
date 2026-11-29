@@ -38,14 +38,14 @@ class ApiService {
       body = response.body.isNotEmpty ? jsonDecode(response.body) : null;
     } catch (_) {
       throw Exception(
-        'Server tidak merespons dengan benar (${response.statusCode})',
+        'The server did not respond correctly (${response.statusCode})',
       );
     }
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return body;
     }
     final message = body is Map ? body['message'] : null;
-    throw Exception(message ?? 'Terjadi kesalahan');
+    throw Exception(message ?? 'Something went wrong');
   }
 
   static Future<dynamic> get(String endpoint) async {

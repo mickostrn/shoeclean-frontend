@@ -3,10 +3,8 @@ import 'package:shoeclean/services/api.dart';
 import 'package:shoeclean/utils/format.dart';
 import 'package:shoeclean/widgets/status_badge.dart';
 
-// urutan status pengerjaan
 const _flow = ['diterima', 'dicuci', 'dikeringkan', 'dicek', 'selesai'];
 
-// halaman publik: pelanggan memasukkan nomor resi untuk melihat status dan kondisi sepatunya
 class TrackPage extends StatefulWidget {
   const TrackPage({super.key});
 
@@ -31,7 +29,7 @@ class _TrackPageState extends State<TrackPage> {
   Future<void> _search() async {
     final receipt = receiptController.text.trim().toUpperCase();
     if (receipt.isEmpty) {
-      setState(() => error = 'Masukkan nomor resi terlebih dahulu');
+      setState(() => error = 'Please enter a receipt number first');
       return;
     }
 
@@ -43,7 +41,9 @@ class _TrackPageState extends State<TrackPage> {
     });
 
     try {
-      final res = await ApiService.get('/track/${Uri.encodeComponent(receipt)}');
+      final res = await ApiService.get(
+        '/track/${Uri.encodeComponent(receipt)}',
+      );
       if (!mounted) return;
       setState(() => order = res['data']);
     } catch (e) {
@@ -59,14 +59,15 @@ class _TrackPageState extends State<TrackPage> {
     return text.isEmpty ? '-' : text;
   }
 
-  // ketuk foto untuk memperbesar
   void _zoom(String url) {
     showDialog(
       context: context,
       builder: (context) => Dialog(
         backgroundColor: Colors.black,
         insetPadding: const EdgeInsets.all(12),
-        child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain)),
+        child: InteractiveViewer(
+          child: Image.network(url, fit: BoxFit.contain),
+        ),
       ),
     );
   }
@@ -102,16 +103,15 @@ class _TrackPageState extends State<TrackPage> {
                       height: 150,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                          Container(
-                            height: 150,
-                            color: Colors.grey.shade100,
-                            alignment: Alignment.center,
-                            child: const Text(
-                              'Gagal dimuat',
-                              style: TextStyle(color: Colors.grey),
-                            ),
-                          ),
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        height: 150,
+                        color: Colors.grey.shade100,
+                        alignment: Alignment.center,
+                        child: const Text(
+                          'Failed to load',
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      ),
                     ),
                   ),
           ),
@@ -120,7 +120,6 @@ class _TrackPageState extends State<TrackPage> {
     );
   }
 
-  // lima langkah pengerjaan, langkah yang sudah dicapai diberi warna
   Widget _progress(String status) {
     final current = _flow.indexOf(status);
     return Row(
@@ -161,7 +160,9 @@ class _TrackPageState extends State<TrackPage> {
                 statusLabel(_flow[i]),
                 style: TextStyle(
                   fontSize: 10,
-                  fontWeight: i == current ? FontWeight.bold : FontWeight.normal,
+                  fontWeight: i == current
+                      ? FontWeight.bold
+                      : FontWeight.normal,
                   color: done ? Colors.black87 : Colors.grey,
                 ),
               ),
@@ -229,17 +230,17 @@ class _TrackPageState extends State<TrackPage> {
           const SizedBox(height: 16),
           _progress(status),
           const SizedBox(height: 16),
-          _row('Pelanggan', _text(data['customer_name'])),
-          _row('Layanan', _text(data['service_name'])),
-          _row('Merek sepatu', _text(data['shoe_brand'])),
-          _row('Warna', _text(data['shoe_color'])),
-          _row('Catatan', _text(data['notes'])),
+          _row('Customer', _text(data['customer_name'])),
+          _row('Service', _text(data['service_name'])),
+          _row('Shoe brand', _text(data['shoe_brand'])),
+          _row('Color', _text(data['shoe_color'])),
+          _row('Notes', _text(data['notes'])),
           _row('Total', formatRupiah(data['total_amount'])),
-          _row('Pembayaran', paid ? 'Lunas' : 'Belum dibayar'),
-          _row('Tanggal masuk', formatTanggal(data['created_at'])),
+          _row('Payment', paid ? 'Paid' : 'Unpaid'),
+          _row('Date received', formatTanggal(data['created_at'])),
           const SizedBox(height: 16),
           const Text(
-            'Kondisi sepatu',
+            'Shoe condition',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w900,
@@ -250,18 +251,24 @@ class _TrackPageState extends State<TrackPage> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _photo('Sebelum dicuci', data['before_image_url'], 'Belum ada foto'),
+              _photo(
+                'Before washing',
+                data['before_image_url'],
+                'No photo yet',
+              ),
               const SizedBox(width: 12),
               _photo(
-                'Sesudah dicuci',
+                'After washing',
                 data['after_image_url'],
-                finished ? 'Belum ada foto' : 'Foto muncul setelah pesanan selesai',
+                finished
+                    ? 'No photo yet'
+                    : 'The photo appears after the order is completed',
               ),
             ],
           ),
           const SizedBox(height: 8),
           const Text(
-            'Ketuk foto untuk memperbesar.',
+            'Tap a photo to enlarge it.',
             style: TextStyle(color: Colors.grey, fontSize: 12),
           ),
         ],
@@ -275,7 +282,7 @@ class _TrackPageState extends State<TrackPage> {
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: const Text(
-          'Lacak Pesanan',
+          'Track Order',
           style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -286,7 +293,7 @@ class _TrackPageState extends State<TrackPage> {
         padding: const EdgeInsets.all(24),
         children: [
           const Text(
-            'Masukkan nomor resi dari struk Anda untuk melihat status dan kondisi sepatu.',
+            'Enter the receipt number from your receipt to see the status and condition of your shoes.',
             style: TextStyle(color: Colors.grey),
           ),
           const SizedBox(height: 16),
@@ -296,7 +303,7 @@ class _TrackPageState extends State<TrackPage> {
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _search(),
             decoration: const InputDecoration(
-              labelText: 'Nomor resi',
+              labelText: 'Receipt number',
               hintText: 'SC-20261128-001',
               prefixIcon: Icon(Icons.receipt_long),
             ),
@@ -322,7 +329,7 @@ class _TrackPageState extends State<TrackPage> {
                     ),
                   )
                 : const Text(
-                    'Cari',
+                    'Search',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
           ),
@@ -331,7 +338,10 @@ class _TrackPageState extends State<TrackPage> {
               padding: const EdgeInsets.only(top: 16),
               child: Text(
                 error!,
-                style: const TextStyle(color: _red, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  color: _red,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           if (order != null) _result(order!),

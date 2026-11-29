@@ -19,7 +19,6 @@ class _OrderListPageState extends State<OrderListPage>
   bool loading = true;
   String? role;
 
-  // kasir & admin boleh membuat pesanan
   bool get canCreate => role == 'kasir' || role == 'admin';
 
   @override
@@ -38,10 +37,40 @@ class _OrderListPageState extends State<OrderListPage>
     super.dispose();
   }
 
-  // kembali dari browser pembayaran -> segarkan daftar tanpa spinner
+  bool _refreshing = false;
+
+  bool _isAwaitingPayment(dynamic order) =>
+      order['payment_status'] != 'paid' &&
+      (order['snap_token'] ?? '').toString().isNotEmpty;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) fetchOrders(silent: true);
+    if (state == AppLifecycleState.resumed) _refreshAfterReturn();
+  }
+
+  Future<void> _refreshAfterReturn() async {
+    if (_refreshing) return;
+    _refreshing = true;
+    try {
+      for (var attempt = 0; attempt < 3; attempt++) {
+        final pending = orders.where(_isAwaitingPayment).take(5).toList();
+
+        if (pending.isNotEmpty && (role == 'kasir' || role == 'admin')) {
+          for (final order in pending) {
+            try {
+              await ApiService.get('/orders/${order['id_order']}/payment');
+            } catch (_) {}
+          }
+        }
+
+        await fetchOrders(silent: true);
+        if (!mounted || !orders.any(_isAwaitingPayment)) return;
+        await Future.delayed(const Duration(seconds: 3));
+        if (!mounted) return;
+      }
+    } finally {
+      _refreshing = false;
+    }
   }
 
   Future<void> openCreateOrder() async {
@@ -61,7 +90,6 @@ class _OrderListPageState extends State<OrderListPage>
         orders = res['data'] ?? [];
       });
     } catch (e) {
-      // refresh otomatis saat kembali ke aplikasi tidak perlu memunculkan error
       if (!mounted || silent) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
@@ -89,7 +117,7 @@ class _OrderListPageState extends State<OrderListPage>
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: const Text(
-          'Daftar Pesanan Shoeclean',
+          'Shoeclean Orders',
           style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -101,7 +129,7 @@ class _OrderListPageState extends State<OrderListPage>
               foregroundColor: Colors.white,
               onPressed: openCreateOrder,
               icon: const Icon(Icons.add),
-              label: const Text('Pesanan Baru'),
+              label: const Text('New Order'),
             )
           : null,
       body: loading
@@ -111,7 +139,7 @@ class _OrderListPageState extends State<OrderListPage>
           : orders.isEmpty
           ? const Center(
               child: Text(
-                'Belum ada pesanan masuk.',
+                'No orders yet.',
                 style: TextStyle(color: Colors.grey),
               ),
             )
@@ -148,7 +176,7 @@ class _OrderListPageState extends State<OrderListPage>
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    'Resi: ${order['receipt_number'] ?? '-'}',
+                                    'Receipt: ${order['receipt_number'] ?? '-'}',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       color: Colors.black87,
@@ -159,16 +187,16 @@ class _OrderListPageState extends State<OrderListPage>
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'Pelanggan: ${order['customer_name'] ?? '-'}',
+                                'Customer: ${order['customer_name'] ?? '-'}',
                               ),
-                              Text('Sepatu: ${order['shoe_brand'] ?? '-'}'),
+                              Text('Shoes: ${order['shoe_brand'] ?? '-'}'),
                               Row(
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
                                     'Total: ${formatRupiah(order['total_amount'])}'
-                                    '${order['payment_status'] == 'paid' ? '  •  Lunas' : ''}',
+                                    '${order['payment_status'] == 'paid' ? '  •  Paid' : ''}',
                                   ),
                                   const Icon(
                                     Icons.chevron_right,
